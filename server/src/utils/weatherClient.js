@@ -49,11 +49,13 @@ async function fetchForecast(lat, lng) {
   }).toString();
 
   try {
+
     const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`Weather API status ${res.status}`);
     const data = normalize(await res.json());
     cache.set(key, { time: Date.now(), data });
     return data;
+    
   } catch (err) {
     if (hit) return { ...hit.data, stale: true };
     const e = new Error('Weather service is temporarily unavailable');
