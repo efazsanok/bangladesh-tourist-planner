@@ -3,7 +3,6 @@ import { useAuth } from '../context/AuthContext'
 import { PageHeader } from '../components/ui'
 import { loadWidgets } from '../lib/widgets'
 export const route = { path: '/dashboard', access: 'auth', nav: 'Dashboard', navOrder: 5 }
-// Widgets (e.g. weather alerts) are added by dropping files into components/dashboard-widgets.
 const widgets = loadWidgets(import.meta.glob('../components/dashboard-widgets/*.jsx', { eager: true }))
 const quickLinks = [
  { to: '/trips/new', label: 'Plan a new trip', icon: '🧭' },
@@ -12,6 +11,7 @@ const quickLinks = [
  { to: '/budget', label: 'Estimate a budget', icon: '💰' },
  { to: '/recommendations', label: 'Find a destination for my budget', icon: '🎯' },
  { to: '/weather', label: 'Check the weather', icon: '🌦️' },
+ { to: '/memories', label: 'My trip memories', icon: '📸' },
 ]
 export default function Dashboard() {
  const { user } = useAuth()

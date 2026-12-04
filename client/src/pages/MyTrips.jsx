@@ -40,7 +40,10 @@ export default function MyTrips() {
     return (
         <div>
             <PageHeader title="My trips" subtitle="Manage your upcoming, ongoing and past trips.">
-                <Link to="/trips/new" className="btn-primary">+ New trip</Link>
+                               <div className="flex flex-wrap gap-2">
+                    <Link to="/memories" className="btn-secondary">📸 Memories</Link>
+                    <Link to="/trips/new" className="btn-primary">+ New trip</Link>
+                </div>
             </PageHeader>
             <ErrorBox>{error}</ErrorBox>
             <div className="mb-5 flex gap-2" role="tablist">
