@@ -81,6 +81,14 @@ export default function DestinationDetails() {
             <div className="mt-3 flex flex-wrap gap-3">
               {transport.map((t) => <div key={t.mode} className="rounded-lg bg-slate-100 px-3 py-2 text-sm"><span className="font-medium">{cap(t.mode)}</span> · {fmtMoney(t.cost_per_person)}</div>)}
             </div>
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <Link
+                to={`/transport?to=${encodeURIComponent(d.name)}`}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              >
+                Compare Bus/Train/Air/Launch Fares, Safety Tips &amp; Book Tickets →
+              </Link>
+            </div>
           </div>
         </div>
       </section>
