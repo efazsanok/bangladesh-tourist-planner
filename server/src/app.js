@@ -25,13 +25,14 @@ app.use(helmet({
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(compression());
 app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(sanitize);
 app.use('/api', rateLimit({
     windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: true, legacyHeaders:
         false
 }));
 app.use('/api/auth', rateLimit({
-    windowMs: 15 * 60 * 1000, limit: 50, standardHeaders: true, legacyHeaders:
+    windowMs: 15 * 60 * 1000, limit: 500, standardHeaders: true, legacyHeaders:
         false
 }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));

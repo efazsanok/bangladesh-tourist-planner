@@ -28,3 +28,19 @@ focus:outline-none focus:ring-2 focus:ring-emerald-200;
  @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
  }
 }
+
+@media print {
+ .no-print,
+ header,
+ nav,
+ footer {
+  display: none !important;
+ }
+ body {
+  background: #ffffff !important;
+ }
+ .print-ticket-area {
+  box-shadow: none !important;
+  border: 1px solid #cbd5e1 !important;
+ }
+}
