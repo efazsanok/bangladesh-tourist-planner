@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
+const pool = require('../config/db');
 const {
   isEmailConfigured,
   getMaskedEmailUser,
@@ -11,11 +12,213 @@ const {
 const router = express.Router();
 
 const DATA_DIR = path.join(__dirname, '../../data');
-const BOOKINGS_FILE = path.join(DATA_DIR, 'sslcommerz_bookings.json');
+const LEGACY_BOOKINGS_FILE = path.join(DATA_DIR, 'sslcommerz_bookings.json');
 
 // Holds short-lived per-transaction sandbox credentials in RAM for callback validation
 // when credentials were supplied directly from the sandbox setup input rather than .env.
 const sessionCreds = new Map();
+
+let dbReadyPromise = null;
+
+function ensureBookingsTable() {
+  if (dbReadyPromise) return dbReadyPromise;
+  dbReadyPromise = (async () => {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS transport_bookings (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tran_id VARCHAR(64) NOT NULL UNIQUE,
+        pnr VARCHAR(24) NOT NULL,
+        ticket_id VARCHAR(40) NOT NULL,
+        trip_key VARCHAR(255) NULL,
+        route_id VARCHAR(80) NULL,
+        route_from VARCHAR(80) NOT NULL,
+        route_to VARCHAR(80) NOT NULL,
+        mode VARCHAR(24) NOT NULL,
+        service_name VARCHAR(160) NOT NULL,
+        operator_name VARCHAR(120) NOT NULL,
+        class_name VARCHAR(120) NOT NULL,
+        travel_date VARCHAR(20) NOT NULL,
+        slot_id VARCHAR(40) NOT NULL,
+        slot_label VARCHAR(120) NOT NULL,
+        seats_json TEXT NOT NULL,
+        unit_fare INT NOT NULL DEFAULT 0,
+        total_fare INT NOT NULL DEFAULT 0,
+        passenger_name VARCHAR(120) NOT NULL,
+        passenger_phone VARCHAR(32) NOT NULL,
+        passenger_email VARCHAR(160) NULL,
+        nid_last4 VARCHAR(8) NULL,
+        payment_provider VARCHAR(40) NOT NULL DEFAULT 'sslcommerz',
+        payment_provider_name VARCHAR(120) NOT NULL DEFAULT 'SSLCommerz Sandbox',
+        session_key VARCHAR(120) NULL,
+        val_id VARCHAR(120) NULL,
+        bank_tran_id VARCHAR(120) NULL,
+        validation_status VARCHAR(40) NULL,
+        status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+        email_status VARCHAR(24) NULL,
+        email_recipient VARCHAR(160) NULL,
+        email_sent_at VARCHAR(40) NULL,
+        email_message VARCHAR(255) NULL,
+        booked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        confirmed_at VARCHAR(40) NULL,
+        cancelled_at VARCHAR(40) NULL,
+        INDEX idx_tb_status (status, booked_at)
+      )
+    `);
+
+    // Migrate any existing local JSON sandbox bookings into MySQL once so nothing is lost.
+    const [[{ cnt }]] = await pool.query('SELECT COUNT(*) AS cnt FROM transport_bookings');
+    if (cnt === 0 && fs.existsSync(LEGACY_BOOKINGS_FILE)) {
+      try {
+        const legacy = JSON.parse(fs.readFileSync(LEGACY_BOOKINGS_FILE, 'utf8'));
+        if (Array.isArray(legacy)) {
+          for (const item of legacy) {
+            if (item?.tranId) {
+              await upsertBooking(item);
+            }
+          }
+        }
+      } catch {
+        // Ignore malformed legacy file.
+      }
+    }
+  })().catch((err) => {
+    dbReadyPromise = null;
+    throw err;
+  });
+  return dbReadyPromise;
+}
+
+function rowToBooking(row) {
+  if (!row) return null;
+  let seats = [];
+  try {
+    seats = JSON.parse(row.seats_json || '[]');
+  } catch {
+    seats = [];
+  }
+  return {
+    tranId: row.tran_id,
+    transactionId: row.tran_id,
+    pnr: row.pnr,
+    ticketId: row.ticket_id,
+    tripKey: row.trip_key || '',
+    routeId: row.route_id || '',
+    from: row.route_from,
+    to: row.route_to,
+    mode: row.mode,
+    serviceName: row.service_name,
+    operator: row.operator_name,
+    className: row.class_name,
+    travelDate: row.travel_date,
+    slotId: row.slot_id,
+    slotLabel: row.slot_label,
+    seats,
+    unitFare: Number(row.unit_fare || 0),
+    totalFare: Number(row.total_fare || 0),
+    passengerName: row.passenger_name,
+    passengerPhone: row.passenger_phone,
+    passengerEmail: row.passenger_email || '',
+    nidLast4: row.nid_last4 || '',
+    paymentProvider: row.payment_provider,
+    paymentProviderName: row.payment_provider_name,
+    sessionKey: row.session_key || '',
+    valId: row.val_id || '',
+    bankTranId: row.bank_tran_id || '',
+    validationStatus: row.validation_status || '',
+    status: row.status,
+    emailStatus: row.email_status || '',
+    emailRecipient: row.email_recipient || '',
+    emailSentAt: row.email_sent_at || '',
+    emailMessage: row.email_message || '',
+    bookedAt: row.booked_at,
+    confirmedAt: row.confirmed_at || '',
+    cancelledAt: row.cancelled_at || '',
+  };
+}
+
+async function getBookingByTranId(tranId) {
+  await ensureBookingsTable();
+  const [rows] = await pool.query('SELECT * FROM transport_bookings WHERE tran_id = ? LIMIT 1', [tranId]);
+  return rowToBooking(rows[0]);
+}
+
+async function listNonPendingBookings() {
+  await ensureBookingsTable();
+  const [rows] = await pool.query(
+    "SELECT * FROM transport_bookings WHERE status <> 'PENDING' ORDER BY id DESC"
+  );
+  return rows.map(rowToBooking);
+}
+
+async function upsertBooking(record) {
+  await ensureBookingsTable();
+  const existing = await getBookingByTranId(record.tranId);
+  const merged = { ...(existing || {}), ...record };
+  const seatsJson = JSON.stringify(Array.isArray(merged.seats) ? merged.seats : []);
+
+  await pool.query(
+    `INSERT INTO transport_bookings (
+      tran_id, pnr, ticket_id, trip_key, route_id, route_from, route_to,
+      mode, service_name, operator_name, class_name, travel_date, slot_id, slot_label,
+      seats_json, unit_fare, total_fare, passenger_name, passenger_phone, passenger_email,
+      nid_last4, payment_provider, payment_provider_name, session_key, val_id, bank_tran_id,
+      validation_status, status, email_status, email_recipient, email_sent_at, email_message,
+      confirmed_at, cancelled_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE
+      passenger_email = VALUES(passenger_email),
+      payment_provider = VALUES(payment_provider),
+      payment_provider_name = VALUES(payment_provider_name),
+      val_id = VALUES(val_id),
+      bank_tran_id = VALUES(bank_tran_id),
+      validation_status = VALUES(validation_status),
+      status = VALUES(status),
+      email_status = VALUES(email_status),
+      email_recipient = VALUES(email_recipient),
+      email_sent_at = VALUES(email_sent_at),
+      email_message = VALUES(email_message),
+      confirmed_at = VALUES(confirmed_at),
+      cancelled_at = VALUES(cancelled_at)`,
+    [
+      merged.tranId,
+      merged.pnr || '',
+      merged.ticketId || '',
+      merged.tripKey || '',
+      merged.routeId || '',
+      merged.from || '',
+      merged.to || '',
+      merged.mode || 'bus',
+      merged.serviceName || '',
+      merged.operator || '',
+      merged.className || '',
+      merged.travelDate || '',
+      merged.slotId || '',
+      merged.slotLabel || '',
+      seatsJson,
+      Number(merged.unitFare || 0),
+      Number(merged.totalFare || 0),
+      merged.passengerName || '',
+      merged.passengerPhone || '',
+      merged.passengerEmail || '',
+      merged.nidLast4 || '',
+      merged.paymentProvider || 'sslcommerz',
+      merged.paymentProviderName || 'SSLCommerz Sandbox',
+      merged.sessionKey || '',
+      merged.valId || '',
+      merged.bankTranId || '',
+      merged.validationStatus || '',
+      merged.status || 'PENDING',
+      merged.emailStatus || '',
+      merged.emailRecipient || '',
+      merged.emailSentAt || '',
+      merged.emailMessage || '',
+      merged.confirmedAt || '',
+      merged.cancelledAt || '',
+    ]
+  );
+
+  return getBookingByTranId(merged.tranId);
+}
 
 const getBaseUrls = (req) => {
   const isLive = process.env.SSLCZ_IS_LIVE === 'true';
@@ -33,34 +236,6 @@ const getEnvCreds = () => ({
   storeId: (process.env.SSLCZ_STORE_ID || '').trim(),
   storePasswd: (process.env.SSLCZ_STORE_PASSWD || '').trim(),
 });
-
-function readBookings() {
-  try {
-    if (!fs.existsSync(BOOKINGS_FILE)) return [];
-    const raw = fs.readFileSync(BOOKINGS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeBookings(list) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(list, null, 2), 'utf8');
-}
-
-function upsertBooking(record) {
-  const list = readBookings();
-  const idx = list.findIndex((item) => item.tranId === record.tranId);
-  if (idx >= 0) {
-    list[idx] = { ...list[idx], ...record };
-  } else {
-    list.unshift(record);
-  }
-  writeBookings(list);
-  return idx >= 0 ? list[idx] : list[0];
-}
 
 function makeCodes() {
   const hex = crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -101,49 +276,67 @@ router.get('/payments/sslcommerz/status', (req, res) => {
   });
 });
 
-router.post('/payments/sslcommerz/booking/:tranId/resend-email', async (req, res) => {
-  const booking = readBookings().find((b) => b.tranId === req.params.tranId);
-  if (!booking) return res.status(404).json({ message: 'Booking not found' });
-
-  const targetEmail = (req.body?.email || booking.passengerEmail || '').trim();
-  if (!targetEmail) {
-    return res.status(400).json({ message: 'Please enter a valid email address.' });
+router.get('/payments/sslcommerz/bookings', async (req, res, next) => {
+  try {
+    const bookings = await listNonPendingBookings();
+    res.json({ bookings });
+  } catch (err) {
+    next(err);
   }
+});
 
-  const emailResult = await sendTicketConfirmationEmail(booking, targetEmail);
-  const updated = upsertBooking({
-    tranId: booking.tranId,
-    passengerEmail: targetEmail,
-    emailStatus: emailResult.status,
-    emailRecipient: emailResult.recipient,
-    emailSentAt: emailResult.sentAt || booking.emailSentAt || '',
-    emailMessage: emailResult.message,
-  });
-
-  if (emailResult.status !== 'SENT') {
-    return res.status(400).json({ message: emailResult.message, booking: updated, emailResult });
+router.get('/payments/sslcommerz/booking/:tranId', async (req, res, next) => {
+  try {
+    const booking = await getBookingByTranId(req.params.tranId);
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+    return res.json({ booking });
+  } catch (err) {
+    return next(err);
   }
-  return res.json({ message: emailResult.message, booking: updated, emailResult });
 });
 
-router.get('/payments/sslcommerz/bookings', (req, res) => {
-  const bookings = readBookings().filter((b) => b.status !== 'PENDING');
-  res.json({ bookings });
+router.patch('/payments/sslcommerz/booking/:tranId/cancel', async (req, res, next) => {
+  try {
+    const existing = await getBookingByTranId(req.params.tranId);
+    if (!existing) return res.status(404).json({ message: 'Booking not found' });
+    const booking = await upsertBooking({
+      tranId: existing.tranId,
+      status: 'CANCELLED',
+      cancelledAt: new Date().toISOString(),
+    });
+    return res.json({ booking });
+  } catch (err) {
+    return next(err);
+  }
 });
 
-router.get('/payments/sslcommerz/booking/:tranId', (req, res) => {
-  const booking = readBookings().find((b) => b.tranId === req.params.tranId);
-  if (!booking) return res.status(404).json({ message: 'Booking not found' });
-  res.json({ booking });
-});
+router.post('/payments/sslcommerz/booking/:tranId/resend-email', async (req, res, next) => {
+  try {
+    const booking = await getBookingByTranId(req.params.tranId);
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
 
-router.patch('/payments/sslcommerz/booking/:tranId/cancel', (req, res) => {
-  const list = readBookings();
-  const idx = list.findIndex((b) => b.tranId === req.params.tranId);
-  if (idx < 0) return res.status(404).json({ message: 'Booking not found' });
-  list[idx] = { ...list[idx], status: 'CANCELLED', cancelledAt: new Date().toISOString() };
-  writeBookings(list);
-  res.json({ booking: list[idx] });
+    const targetEmail = (req.body?.email || booking.passengerEmail || '').trim();
+    if (!targetEmail) {
+      return res.status(400).json({ message: 'Please enter a valid email address.' });
+    }
+
+    const emailResult = await sendTicketConfirmationEmail(booking, targetEmail);
+    const updated = await upsertBooking({
+      tranId: booking.tranId,
+      passengerEmail: targetEmail,
+      emailStatus: emailResult.status,
+      emailRecipient: emailResult.recipient,
+      emailSentAt: emailResult.sentAt || booking.emailSentAt || '',
+      emailMessage: emailResult.message,
+    });
+
+    if (emailResult.status !== 'SENT') {
+      return res.status(400).json({ message: emailResult.message, booking: updated, emailResult });
+    }
+    return res.json({ message: emailResult.message, booking: updated, emailResult });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 router.post('/payments/sslcommerz/init', async (req, res, next) => {
@@ -238,9 +431,8 @@ router.post('/payments/sslcommerz/init', async (req, res, next) => {
       sessionCreds.set(tranId, { storeId, storePasswd });
     }
 
-    upsertBooking({
+    await upsertBooking({
       tranId,
-      transactionId: tranId,
       pnr,
       ticketId,
       tripKey,
@@ -265,7 +457,6 @@ router.post('/payments/sslcommerz/init', async (req, res, next) => {
       paymentProviderName: 'SSLCommerz Sandbox',
       sessionKey: sslData.sessionkey || '',
       status: 'PENDING',
-      bookedAt: new Date().toISOString(),
     });
 
     return res.json({
@@ -292,7 +483,7 @@ async function handleSuccessCallback(req, res) {
     return res.redirect(303, `${clientUrl}/transport?payment=fail&reason=missing_tran_id`);
   }
 
-  const existing = readBookings().find((b) => b.tranId === tranId);
+  const existing = await getBookingByTranId(tranId);
   const envCreds = getEnvCreds();
   const tempCreds = sessionCreds.get(tranId);
   const storeId = envCreds.storeId || tempCreds?.storeId || '';
@@ -314,10 +505,9 @@ async function handleSuccessCallback(req, res) {
       verifiedCardType = validation.card_type || validation.card_issuer || verifiedCardType;
       verifiedBankTranId = validation.bank_tran_id || verifiedBankTranId;
     } else if (validation && validation.status && validation.status !== 'VALID' && validation.status !== 'VALIDATED') {
-      upsertBooking({
+      await upsertBooking({
         tranId,
         status: 'FAILED',
-        failureReason: `SSLCommerz validation returned ${validation.status}`,
       });
       sessionCreds.delete(tranId);
       return res.redirect(303, `${clientUrl}/transport?payment=fail&tranId=${encodeURIComponent(tranId)}`);
@@ -329,7 +519,7 @@ async function handleSuccessCallback(req, res) {
   sessionCreds.delete(tranId);
 
   if (existing) {
-    const confirmed = upsertBooking({
+    const confirmed = await upsertBooking({
       tranId,
       status: 'CONFIRMED',
       valId,
@@ -342,7 +532,7 @@ async function handleSuccessCallback(req, res) {
 
     if (confirmed.passengerEmail && confirmed.emailStatus !== 'SENT') {
       const emailResult = await sendTicketConfirmationEmail(confirmed);
-      upsertBooking({
+      await upsertBooking({
         tranId,
         emailStatus: emailResult.status,
         emailRecipient: emailResult.recipient,
@@ -356,15 +546,15 @@ async function handleSuccessCallback(req, res) {
 }
 
 function handleAbortCallback(targetStatus, queryParam) {
-  return (req, res) => {
+  return async (req, res) => {
     const { clientUrl } = getBaseUrls(req);
     const body = { ...req.query, ...req.body };
     const tranId = body.tran_id || body.tranId || '';
     if (tranId) {
       sessionCreds.delete(tranId);
-      const existing = readBookings().find((b) => b.tranId === tranId);
+      const existing = await getBookingByTranId(tranId);
       if (existing) {
-        upsertBooking({ tranId, status: targetStatus, updatedAt: new Date().toISOString() });
+        await upsertBooking({ tranId, status: targetStatus });
       }
     }
     const suffix = tranId ? `&tranId=${encodeURIComponent(tranId)}` : '';
@@ -383,9 +573,9 @@ router.post('/payments/sslcommerz/ipn', async (req, res) => {
   const body = req.body || {};
   const tranId = body.tran_id || '';
   if (tranId && body.status === 'VALID') {
-    const existing = readBookings().find((b) => b.tranId === tranId);
+    const existing = await getBookingByTranId(tranId);
     if (existing && existing.status !== 'CONFIRMED') {
-      upsertBooking({
+      await upsertBooking({
         tranId,
         status: 'CONFIRMED',
         valId: body.val_id || existing.valId || '',
