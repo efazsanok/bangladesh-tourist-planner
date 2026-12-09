@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { navItems } from '../routes'
+
+const MAIN = ['/destinations', '/weather', '/budget', '/transport']
 
 const visible = (item, user) => {
   if (item.access === 'public') return true
@@ -13,48 +15,71 @@ const visible = (item, user) => {
 export default function Navbar() {
   const { user, logout } = useAuth()
   const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
   const navigate = useNavigate()
-  const items = navItems.filter((i) => visible(i, user))
+  const items = navItems.filter((i) => i.path !== '/' && visible(i, user))
+  const main = items.filter((i) => MAIN.includes(i.path))
+  const more = items.filter((i) => !MAIN.includes(i.path))
+
+  useEffect(() => setOpen(false), [pathname])
 
   const linkClass = ({ isActive }) =>
-    `block rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-emerald-100 text-emerald-800' : 'text-slate-600 hover:bg-slate-100'}`
+    `block rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-white/15 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'}`
+  const link = (i, extra = '') => (
+    <li key={i.path} className={extra}><NavLink to={i.path} end className={linkClass}>{i.nav}</NavLink></li>
+  )
 
   const handleLogout = async () => {
     await logout()
-    setOpen(false)
     navigate('/')
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3" aria-label="Main navigation">
-        <Link to="/" className="text-lg font-bold text-emerald-700">🌴 BD Tourist Planner</Link>
-
-        <button className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
-          <span className="block text-xl leading-none">{open ? '✕' : '☰'}</span>
+    <header className="sticky top-0 z-30 bg-brand text-white shadow-md">
+      <nav className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3" aria-label="Main navigation">
+        <Link to="/" className="mr-auto text-lg font-extrabold tracking-tight">
+          BD<span className="text-orange-300">.</span> Tourist Planner
+        </Link>
+        <ul className="hidden gap-1 lg:flex">{main.map((i) => link(i))}</ul>
+        <button className="rounded-lg border border-white/25 px-3 py-2 text-sm font-medium hover:bg-white/10"
+          onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? 'Close' : 'Menu'}
         </button>
-
-        <div className={`${open ? 'absolute left-0 right-0 top-full border-b border-slate-200 bg-white p-4 shadow-lg' : 'hidden'} lg:static lg:flex lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
-          <ul className="flex flex-col gap-1 lg:flex-row">
-            {items.map((i) => (
-              <li key={i.path}><NavLink to={i.path} end className={linkClass} onClick={() => setOpen(false)}>{i.nav}</NavLink></li>
-            ))}
-          </ul>
-          <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 lg:mt-0 lg:ml-3 lg:flex-row lg:items-center lg:border-0 lg:pt-0">
-            {user ? (
-              <>
-                <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-slate-700 hover:text-emerald-700">👤 {user.name.split(' ')[0]}</Link>
-                <button className="btn-secondary" onClick={handleLogout}>Log out</button>
-              </>
-            ) : (
-              <>
-                <Link to="/login" onClick={() => setOpen(false)} className="btn-secondary">Log in</Link>
-                <Link to="/register" onClick={() => setOpen(false)} className="btn-primary">Sign up</Link>
-              </>
-            )}
-          </div>
+        <div className="hidden items-center gap-3 sm:flex">
+          {user ? (
+            <Link to="/profile" className="text-sm font-medium">{user.name.split(' ')[0]}</Link>
+          ) : (
+            <>
+              <Link to="/login" className="text-sm font-medium">Log in</Link>
+              <Link to="/register" className="btn-primary">Sign up</Link>
+            </>
+          )}
         </div>
       </nav>
+
+      {open && (
+        <div className="max-h-[75vh] overflow-y-auto border-t border-white/10">
+          <div className="mx-auto max-w-7xl px-4 py-4">
+            <ul className="grid gap-1 sm:grid-cols-3 lg:grid-cols-4">
+              {main.map((i) => link(i, 'lg:hidden'))}
+              {more.map((i) => link(i))}
+            </ul>
+            <div className="mt-3 flex gap-3 border-t border-white/10 pt-3">
+              {user ? (
+                <>
+                  <Link to="/profile" className="btn-secondary">My profile</Link>
+                  <button className="btn-primary" onClick={handleLogout}>Log out</button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" className="btn-secondary">Log in</Link>
+                  <Link to="/register" className="btn-primary">Sign up</Link>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   )
 }
