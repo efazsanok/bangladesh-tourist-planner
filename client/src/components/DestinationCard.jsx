@@ -69,9 +69,8 @@ function Lightbox({ images, startIndex, name, onClose }) {
                 <img
                   src={src}
                   alt=""
-                  className={`h-14 w-20 object-cover rounded-lg border-2 transition ${
-                    i === idx ? 'border-emerald-400 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
-                  }`}
+                  className={`h-14 w-20 object-cover rounded-lg border-2 transition ${i === idx ? 'border-emerald-400 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
                 />
               </button>
             ))}
@@ -90,13 +89,6 @@ export default function DestinationCard({ destination: d, action }) {
     d.image_url,
     ...(d.gallery_urls ? d.gallery_urls.split(',').map((s) => s.trim()) : []),
   ].filter(Boolean)
-
-  const categoryEmoji = {
-    beach: '🏖️',
-    hill: '⛰️',
-    heritage: '🏛️',
-    nature: '🌿',
-  }
 
   return (
     <>
@@ -126,27 +118,26 @@ export default function DestinationCard({ destination: d, action }) {
           {/* Dark overlay on hover */}
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 flex items-center justify-center">
             <span className="opacity-0 group-hover:opacity-100 transition-all duration-300 bg-white/90 text-slate-800 text-sm font-semibold px-4 py-2 rounded-full shadow">
-              📷 View Photos ({galleryImages.length})
+              View photos ({galleryImages.length})
             </span>
           </div>
 
           {/* Category badge top-left */}
           <div className="absolute top-3 left-3">
             <span className="bg-white/90 backdrop-blur-sm text-slate-700 text-xs font-bold px-2 py-1 rounded-full shadow">
-              {categoryEmoji[d.category] || '📍'} {cap(d.category)}
+              {cap(d.category)}
             </span>
           </div>
 
           {/* Budget badge top-right */}
           <div className="absolute top-3 right-3">
-            <span className={`text-xs font-bold px-2 py-1 rounded-full shadow backdrop-blur-sm ${
-              d.budget_level === 'low'
+            <span className={`text-xs font-bold px-2 py-1 rounded-full shadow backdrop-blur-sm ${d.budget_level === 'low'
                 ? 'bg-green-500/90 text-white'
                 : d.budget_level === 'medium'
-                ? 'bg-yellow-400/90 text-slate-800'
-                : 'bg-red-400/90 text-white'
-            }`}>
-              {d.budget_level === 'low' ? '💚 Budget' : d.budget_level === 'medium' ? '💛 Mid-range' : '💎 Premium'}
+                  ? 'bg-yellow-400/90 text-slate-800'
+                  : 'bg-red-400/90 text-white'
+              }`}>
+              {d.budget_level === 'low' ? 'Budget' : d.budget_level === 'medium' ? 'Mid-range' : 'Premium'}
             </span>
           </div>
         </div>
@@ -154,7 +145,7 @@ export default function DestinationCard({ destination: d, action }) {
         {/* Content */}
         <div className="flex flex-1 flex-col p-4 gap-2">
           <div className="flex items-center gap-1 text-xs text-slate-500">
-            <span>📍</span>
+
             <span>{d.division}</span>
           </div>
 
@@ -184,7 +175,7 @@ export default function DestinationCard({ destination: d, action }) {
                 onClick={() => setLightbox(0)}
                 className="text-xs text-slate-400 hover:text-emerald-600 transition-colors flex items-center gap-1"
               >
-                🖼️ {galleryImages.length} photos
+                {galleryImages.length} photos
               </button>
             )}
 
