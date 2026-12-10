@@ -12,11 +12,17 @@ async function main() {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     multipleStatements: true,
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
   });
+  const DB = process.env.DB_NAME || 'tourist_planner';
 
   console.log('Creating database and tables...');
-  await conn.query(fs.readFileSync(path.join(__dirname, '..', 'sql', 'schema.sql'), 'utf8'));
-  await conn.query('USE tourist_planner');
+  let schema = fs.readFileSync(path.join(__dirname, '..', 'sql', 'schema.sql'), 'utf8');
+  // use the database name from .env; cloud hosts often forbid CREATE DATABASE, so create it only locally
+  schema = schema.replace(/tourist_planner/g, DB);
+  if (process.env.DB_SSL === 'true') schema = schema.replace(/^CREATE DATABASE.*$/m, '');
+  await conn.query(schema);
+  await conn.query(`USE \`${DB}\``);
 
   console.log('Creating demo users...');
   const users = [

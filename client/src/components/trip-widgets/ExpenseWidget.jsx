@@ -79,7 +79,7 @@ export default function ExpenseWidget({ trip }) {
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chart}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis
                     /><Tooltip formatter={(v) => fmtMoney(v)} /><Legend />
-                        <Bar dataKey="spent" name="Spent (৳)" fill="#10b981" radius={[4, 4, 0, 0]} /></BarChart>
+                        <Bar dataKey="spent" name="Spent (৳)" fill="#606c38" radius={[4, 4, 0, 0]} /></BarChart>
                 </ResponsiveContainer>
             </div>
 

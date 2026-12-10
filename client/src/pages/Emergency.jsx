@@ -81,7 +81,7 @@ export default function Emergency() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] py-8 px-4 sm:px-6">
+    <div className="py-2 px-4 sm:px-6">
       <div className="mx-auto max-w-7xl space-y-8">
         {/* ── Hero Banner ────────────────────────────────────────────── */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 p-6 sm:p-10 text-white shadow-xl">

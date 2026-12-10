@@ -56,8 +56,8 @@ export default function WeatherPanel({ destinationId }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chart}>
                 <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis /><Tooltip /><Legend />
-                <Line type="monotone" dataKey="max" name="High" stroke="#ef4444" strokeWidth={2} />
-                <Line type="monotone" dataKey="min" name="Low" stroke="#3b82f6" strokeWidth={2} />
+                <Line type="monotone" dataKey="max" name="High" stroke="#bc6c25" strokeWidth={2} />
+                <Line type="monotone" dataKey="min" name="Low" stroke="#606c38" strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -68,7 +68,7 @@ export default function WeatherPanel({ destinationId }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chart}>
                 <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis domain={[0, 100]} /><Tooltip />
-                <Bar dataKey="rain" name="Rain chance" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="rain" name="Rain chance" fill="#dda15e" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

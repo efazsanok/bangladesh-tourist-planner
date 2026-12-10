@@ -183,7 +183,7 @@ export default function PhotoMap() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f5f7] py-4 px-3 sm:px-6">
+    <div className="py-2 px-3 sm:px-6">
       <div className="mx-auto max-w-[1440px]">
         {/* ── Top Header Bar ───────────────────────────────────────────── */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3 shadow-sm border border-slate-200">

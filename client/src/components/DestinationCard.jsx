@@ -132,10 +132,10 @@ export default function DestinationCard({ destination: d, action }) {
           {/* Budget badge top-right */}
           <div className="absolute top-3 right-3">
             <span className={`text-xs font-bold px-2 py-1 rounded-full shadow backdrop-blur-sm ${d.budget_level === 'low'
-                ? 'bg-green-500/90 text-white'
+                ? 'bg-olive-leaf/95 text-white'
                 : d.budget_level === 'medium'
-                  ? 'bg-yellow-400/90 text-slate-800'
-                  : 'bg-red-400/90 text-white'
+                  ? 'bg-sunlit-clay/95 text-black-forest'
+                  : 'bg-copperwood/95 text-white'
               }`}>
               {d.budget_level === 'low' ? 'Budget' : d.budget_level === 'medium' ? 'Mid-range' : 'Premium'}
             </span>
@@ -150,7 +150,7 @@ export default function DestinationCard({ destination: d, action }) {
           </div>
 
           <h3 className="text-lg font-bold text-slate-900 leading-tight">
-            <Link to={`/destinations/${d.id}`} className="hover:text-emerald-700 transition-colors">
+            <Link to={`/destinations/${d.id}`} className="hover:text-copperwood transition-colors">
               {d.name}
             </Link>
           </h3>
@@ -165,7 +165,7 @@ export default function DestinationCard({ destination: d, action }) {
           <div className="flex items-center justify-between mt-2 pt-3 border-t border-slate-100">
             <Link
               to={`/destinations/${d.id}`}
-              className="text-sm font-semibold text-emerald-600 hover:text-emerald-800 flex items-center gap-1 transition-colors"
+              className="text-sm font-semibold text-copperwood hover:text-accent-dark flex items-center gap-1 transition-colors"
             >
               Explore →
             </Link>

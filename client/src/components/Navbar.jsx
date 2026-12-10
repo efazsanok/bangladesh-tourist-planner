@@ -38,7 +38,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-30 bg-brand text-white shadow-md">
       <nav className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3" aria-label="Main navigation">
         <Link to="/" className="mr-auto text-lg font-extrabold tracking-tight">
-          BD<span className="text-orange-300">.</span> Tourist Planner
+          BD<span className="text-sunlit-clay">.</span> Tourist Planner
         </Link>
         <ul className="hidden gap-1 lg:flex">{main.map((i) => link(i))}</ul>
         <button className="rounded-lg border border-white/25 px-3 py-2 text-sm font-medium hover:bg-white/10"

@@ -10,5 +10,7 @@ const pool = mysql.createPool({
     waitForConnections: true,
     connectionLimit: 10,
     dateStrings: true,
+    // cloud MySQL (Aiven, TiDB...) needs TLS: set DB_SSL=true
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
 });
 module.exports = pool;
