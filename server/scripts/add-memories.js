@@ -9,6 +9,7 @@ async function main() {
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'tourist_planner',
     multipleStatements: true,
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
   });
   if (process.argv.includes('--reset')) await conn.query('DROP TABLE IF EXISTS memory_photos, trip_memories');
   await conn.query(`

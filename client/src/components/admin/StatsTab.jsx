@@ -23,7 +23,7 @@ export default function StatsTab() {
           <div className="h-64" role="img" aria-label="Most planned destinations chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={s.mostPlanned}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis allowDecimals={false} /><Tooltip />
-                <Bar dataKey="trips" name="Trips" fill="#10b981" radius={[4, 4, 0, 0]} /></BarChart>
+                <Bar dataKey="trips" name="Trips" fill="#606c38" radius={[4, 4, 0, 0]} /></BarChart>
             </ResponsiveContainer>
           </div>
         )}

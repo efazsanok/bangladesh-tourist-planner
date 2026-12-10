@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import api, { errMsg } from '../api'
 import DestinationCard from '../components/DestinationCard'
-import { ErrorBox, PageHeader, Spinner } from '../components/ui'
+import { EmptyState, ErrorBox, PageHeader, Spinner } from '../components/ui'
 
 export const route = { path: '/destinations', access: 'public', nav: 'Destinations', navOrder: 10 }
 
@@ -64,10 +64,9 @@ export default function Destinations() {
 
       <ErrorBox>{error}</ErrorBox>
       {loading ? <Spinner /> : result.data.length === 0 ? (
-        <div className="card text-center text-slate-600">
-          No destinations match your filters.
-          <button className="btn-secondary ml-3" onClick={() => setFilters(empty)}>Clear filters</button>
-        </div>
+        <EmptyState title="No destinations match your filters" text="Try a different search or clear the filters.">
+          <button className="btn-secondary mt-5" onClick={() => setFilters(empty)}>Clear filters</button>
+        </EmptyState>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {result.data.map((d) => <DestinationCard key={d.id} destination={d} />)}

@@ -4,7 +4,7 @@ import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContai
 import api from '../../api'
 import { Badge, Spinner } from '../ui'
 export const order = 20
-const COLORS = { Good: '#10b981', Fair: '#f59e0b', Poor: '#ef4444' }
+const COLORS = { Good: '#606c38', Fair: '#dda15e', Poor: '#bc6c25' }
 
 export default function BestTimeWidget({ destination }) {
     const [data, setData] = useState(null)
@@ -45,7 +45,7 @@ export default function BestTimeWidget({ destination }) {
                         <Bar yAxisId="left" dataKey="score" name="Suitability score" radius={[4, 4, 0, 0]}>
                             {chart.map((c) => <Cell key={c.name} fill={COLORS[c.rating]} />)}
                         </Bar>
-                        <Line yAxisId="right" type="monotone" dataKey="rainfall" name="Rainfall (mm)" stroke="#0ea5e9"
+                        <Line yAxisId="right" type="monotone" dataKey="rainfall" name="Rainfall (mm)" stroke="#606c38"
                             strokeWidth={2} dot={false} />
                     </ComposedChart>
                 </ResponsiveContainer>

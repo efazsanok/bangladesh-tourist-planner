@@ -7,7 +7,7 @@ import { cap, fmtMoney } from '../lib/format'
 
 export const route = { path: '/budget', access: 'public', nav: 'Budget', navOrder: 30 }
 
-const COLORS = ['#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6', '#94a3b8']
+const COLORS = ['#606c38', '#bc6c25', '#dda15e', '#283618', '#a3ad7c']
 
 export default function BudgetEstimator() {
   const [destinations, setDestinations] = useState([])

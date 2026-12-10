@@ -1,26 +1,74 @@
 @import "tailwindcss";
 
-/* 60% warm neutral (surface) · 30% deep teal (nav, headings, footer) · 10% terracotta (actions) */
+/* ───────────────────────────────────────────────────────────
+   PALETTE
+   olive-leaf   #606c38   secondary / hover / icons
+   black-forest #283618   60%  nav, footer, headings, hero
+   cornsilk     #fefae0   30%  page background
+   sunlit-clay  #dda15e   highlights, badges, decorations
+   copperwood   #bc6c25   10%  buttons & calls to action
+   ─────────────────────────────────────────────────────────── */
 @theme {
     --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-    --color-surface: #f7f5f0;
-    --color-brand: #0f3d3e;
-    --color-accent: #b8501f;
-    --color-accent-dark: #973f16;
-    /* existing emerald-* classes across all pages now render in brand teal */
-    --color-emerald-50: #eef6f5;
-    --color-emerald-100: #d8eae8;
-    --color-emerald-200: #b3d6d3;
-    --color-emerald-400: #4f9a96;
-    --color-emerald-500: #2a7c79;
-    --color-emerald-600: #176361;
-    --color-emerald-700: #125150;
-    --color-emerald-800: #0f3d3e;
+
+    /* the 5 palette colours (use as bg-olive-leaf, text-copperwood, ...) */
+    --color-olive-leaf: #606c38;
+    --color-black-forest: #283618;
+    --color-cornsilk: #fefae0;
+    --color-sunlit-clay: #dda15e;
+    --color-copperwood: #bc6c25;
+
+    /* short names used by the existing pages */
+    --color-surface: #fefae0;
+    --color-brand: #283618;
+    --color-accent: #bc6c25;
+    --color-accent-dark: #9a561b;
+
+    /* every existing emerald-* class now renders in olive */
+    --color-emerald-50: #f6f7ec;
+    --color-emerald-100: #eaedd6;
+    --color-emerald-200: #d3d9b0;
+    --color-emerald-300: #b4bf86;
+    --color-emerald-400: #8e9b5a;
+    --color-emerald-500: #75824a;
+    --color-emerald-600: #606c38;
+    --color-emerald-700: #4d572d;
+    --color-emerald-800: #3b4524;
+    --color-emerald-900: #283618;
+    --color-emerald-950: #1b250f;
+
+    /* warm olive-tinted greys instead of cold blue-greys */
+    --color-slate-50: #fbf9ee;
+    --color-slate-100: #f4f1de;
+    --color-slate-200: #e7e3c9;
+    --color-slate-300: #d5d0b0;
+    --color-slate-400: #a8a487;
+    --color-slate-500: #7a7860;
+    --color-slate-600: #5c5c46;
+    --color-slate-700: #44452f;
+    --color-slate-800: #33391f;
+    --color-slate-900: #283618;
+    --color-slate-950: #1b250f;
+
+    /* warnings use the clay colour */
+    --color-amber-50: #fcf5e8;
+    --color-amber-100: #f8e8cb;
+    --color-amber-200: #f1d3a1;
+    --color-amber-400: #dda15e;
+    --color-amber-700: #9a561b;
+    --color-amber-800: #7d4616;
 }
 
 @layer base {
     body {
-        @apply bg-surface text-slate-700 antialiased;
+        @apply text-slate-700 antialiased;
+        background-color: var(--color-cornsilk);
+        /* soft clay + olive glows so the page is never a flat empty colour */
+        background-image:
+            radial-gradient(circle at 0% 0%, rgb(221 161 94 / .22), transparent 38%),
+            radial-gradient(circle at 100% 35%, rgb(96 108 56 / .14), transparent 42%),
+            radial-gradient(circle at 0% 100%, rgb(188 108 37 / .10), transparent 40%);
+        background-attachment: fixed;
     }
 
     h1,
@@ -44,11 +92,11 @@
     }
 
     .btn-primary {
-        @apply bg-accent text-white hover:bg-accent-dark;
+        @apply bg-accent text-white shadow-sm hover:bg-accent-dark;
     }
 
     .btn-secondary {
-        @apply border border-slate-300 bg-white text-brand hover:border-brand;
+        @apply border border-slate-300 bg-white text-brand hover:border-olive-leaf hover:bg-cornsilk;
     }
 
     .btn-danger {
@@ -56,7 +104,7 @@
     }
 
     .input {
-        @apply min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 sm:text-sm;
+        @apply min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus:border-olive-leaf focus:outline-none focus:ring-2 focus:ring-sunlit-clay/50 sm:text-sm;
     }
 
     .label {
@@ -64,7 +112,16 @@
     }
 
     .card {
-        @apply rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6;
+        @apply rounded-2xl border border-olive-leaf/15 bg-white p-5 shadow-sm shadow-black-forest/5 sm:p-6;
+    }
+
+    /* dark-green banner used by PageHeader, with a subtle wave pattern */
+    .page-banner {
+        background-color: var(--color-black-forest);
+        background-image:
+            radial-gradient(circle at 95% 10%, rgb(221 161 94 / .35), transparent 45%),
+            radial-gradient(circle at 5% 120%, rgb(96 108 56 / .65), transparent 50%),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M0 20 Q15 5 30 20 T60 20 T90 20 T120 20' fill='none' stroke='%23fefae0' stroke-opacity='.06' stroke-width='2'/%3E%3C/svg%3E");
     }
 }
 
